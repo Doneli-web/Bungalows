@@ -10,6 +10,7 @@ error_reporting(E_ALL);
 
 use Bungalows\Base;
 use Bungalows\Devis;
+use Bungalows\Reservation;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
 
@@ -22,6 +23,7 @@ Flight::set('flight.log_errors', true);
  *   resultat  : ['erreurs' => [textes], 'lignes' => [[libellé, valeur], ...],
  *                'detail' => [[nuit, prix], ...], 'reservable' => true|false]
  *   message   : ['type' => 'ok' | 'erreur', 'texte' => '...']
+ *   annulation: montants calculés par Reservation::annuler, ou null
  */
 function page(array $extra = []): void
 {
@@ -33,6 +35,7 @@ function page(array $extra = []): void
         'saisie' => [],
         'resultat' => null,
         'message' => null,
+        'annulation' => null,
     ]);
 }
 
@@ -63,8 +66,20 @@ Flight::route('GET /', fn () => page());
 // À AJOUTER PAR VOUS (voir tp-etudiant.md) :
 //   POST /devis          calcule et affiche le devis, ou les refus
 //   POST /reserver       enregistre la réservation
-//   POST /annuler/@id    annule une réservation
 
+Flight::route('POST /annuler/@id', function ($id) {
+    $jour = jourDuFormulaire();
+    $annulation = null;
+
+    try {
+        $annulation = Reservation::annuler(Base::ouvrir(), (int) $id, $jour);
+        $message = ['type' => 'ok', 'texte' => 'Annulation enregistrée.'];
+    } catch (\DomainException | \InvalidArgumentException $e) {
+        $message = ['type' => 'erreur', 'texte' => $e->getMessage()];
+    }
+
+    return page(['jour' => $jour, 'message' => $message, 'annulation' => $annulation]);
+});
 
 Flight::route('POST /devis', function () {
 

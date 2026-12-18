@@ -23,7 +23,8 @@ $s = $saisie;
   th, td { border-bottom: 1px solid #e3e6ee; padding: 6px 8px; text-align: left; }
   td.n, th.n { text-align: right; }
   .ok { color: #2d6a00; } .erreur { color: #b00020; }
-  .annulee { color: #888; text-decoration: line-through; }
+  .annulee { color: #888; }
+  .details-annulation { margin: 4px 0 0; padding-left: 18px; color: #1c2230; }
   details summary { cursor: pointer; }
 </style>
 </head>
@@ -33,6 +34,18 @@ $s = $saisie;
 
 <?php if ($message): ?>
   <section class="<?= $e($message['type']) ?>"><?= $e($message['texte']) ?></section>
+<?php endif; ?>
+
+<?php if ($annulation !== null): ?>
+<section>
+  <h2>Résultat de l'annulation</h2>
+  <table>
+    <tr><td>Taux de pénalité</td><td class="n"><?= $e($annulation['pourcentage']) ?> %</td></tr>
+    <tr><td>Pénalité</td><td class="n"><?= $ar($annulation['penalite']) ?></td></tr>
+    <tr><td>Remboursement</td><td class="n"><?= $ar($annulation['remboursement']) ?></td></tr>
+    <tr><td>Reste dû</td><td class="n"><?= $ar($annulation['reste_du']) ?></td></tr>
+  </table>
+</section>
 <?php endif; ?>
 
 <section>
@@ -103,7 +116,20 @@ $s = $saisie;
         <td><?= $e($r['id']) ?></td><td><?= $e($r['bungalow']) ?></td><td><?= $e($r['nom_client']) ?></td>
         <td><?= $e($r['arrivee']) ?> → <?= $e($r['depart']) ?></td>
         <td class="n"><?= $ar($r['net']) ?></td><td class="n"><?= $ar($r['verse']) ?></td>
-        <td><?= $e($r['statut']) ?><?= $r['statut'] === 'ANNULEE' ? ' (pénalité ' . $ar($r['penalite']) . ', remb. ' . $ar($r['remboursement']) . ')' : '' ?></td>
+        <td>
+          <?= $e($r['statut']) ?>
+          <?php if ($r['statut'] === 'ANNULEE'): ?>
+            <details>
+              <summary>Détails financiers</summary>
+              <ul class="details-annulation">
+                <li>Pénalité : <?= $ar($r['penalite']) ?></li>
+                <li>Remboursement : <?= $ar($r['remboursement']) ?></li>
+                <li>Reste dû : <?= $ar(max(0, (int) $r['penalite'] - (int) $r['verse'])) ?></li>
+                <li>Annulée le : <?= $e($r['annulee_le'] ?? '') ?></li>
+              </ul>
+            </details>
+          <?php endif; ?>
+        </td>
         <td><?php if ($r['statut'] === 'CONFIRMEE'): ?>
           <form method="post" action="/annuler/<?= $e($r['id']) ?>"><input type="hidden" name="jour" value="<?= $e($jour) ?>"><button>Annuler</button></form>
         <?php endif; ?></td>
