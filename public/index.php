@@ -121,6 +121,7 @@ Flight::route('POST /devis', function () {
         $nombreNuits = \Bungalows\Dates::ecartJours($saisie['arrivee'], $saisie['depart']);
         $nombreSejoursTermines = Devis::compterSejoursTermines($saisie['email'], $dateJour);
         $remiseRetenue = Devis::choisirRemise($saisie, $dateJour, 0);
+        $taxeSejour = Devis::calculerTaxeSejour($saisie);
 
         $lignes[] = ['Nombre de nuits', $nombreNuits];
         $lignes[] = ['Séjours terminés du client', $nombreSejoursTermines];
@@ -130,6 +131,7 @@ Flight::route('POST /devis', function () {
                 ? 'aucune'
                 : $remiseRetenue['type'] . ' — ' . $remiseRetenue['pourcentage'] . ' %'
         ];
+        $lignes[] = ['Taxe de séjour', $taxeSejour];
     }
 
     return page([
