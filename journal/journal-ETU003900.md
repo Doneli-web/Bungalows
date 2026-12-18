@@ -21,7 +21,7 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 | 1 | 18/12 11h50 | 1 | Disponibilité et validité (R1) | `855f521` | | |
 | 2 | 18/12 11h54| 1 | Disponibilité et validité (R1) | `9bf8494` | | Modification de la fonction pour qu'elle soit boolean |
 | 3 | 18/12 12h15| 1 | Disponibilité et validité (R1) | `c32d252 ` | | |
-| 4 | |  |  |  | | |
+| 4 | 18/12 13h29 | 1 | Disponibilité et validité (R1) | `21b48c8` | | |
 
 ## Relectures croisées
 

@@ -72,6 +72,14 @@ Flight::route('POST /devis', function() {
     $typeMessage  = $dateEstValide == null ? 'ok' : 'erreur';
     $message = $dateEstValide == null ? 'Date valide': $dateEstValide;
 
+    $capacite = 0;
+
+    try{
+        $capacite = Devis::getCapacite($demande);
+    }catch(Exception $e){
+        $message = $e->getMessage();
+    }
+
 //    Flight::json(["type" => $typeMessage, "message" => $message]);
     return page(["message"=>['type'=>$typeMessage, 'texte'=>$message]]);
 });
