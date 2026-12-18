@@ -67,12 +67,44 @@ Flight::route('GET /', fn () => page());
 
 Flight::route('POST /devis', function () {
     $saisie = demande();
-    $jour = jourDuFormulaire();
-    $chevauchement = Devis::countChevauchement();
-    $type = $chevauchement == 0 ? 'ok' : 'erreur';
-    $message = ['type' => $type, 'texte' => $chevauchement == 0 ? 'Aucun chevauchement détecté.' : 'Chevauchement détecté.'];
+    $dateEstValide = Devis::dateEstValide($saisie);
 
-    page(['saisie' => $saisie, 'message' => $message]);
+    if ($dateEstValide !== null) {
+        return page([
+            'saisie' => $saisie,
+            'message' => [
+                'type' => 'erreur',
+                'texte' => $dateEstValide
+            ]
+        ]);
+    }
+
+    try {
+        $capacite = Devis::getCapacite($saisie);
+        $chevauchement = Devis::countChevauchement();
+
+        if ($chevauchement > 0) {
+            $message = [
+                'type' => 'erreur',
+                'texte' => 'Chevauchement détecté : le bungalow est indisponible.'
+            ];
+        } else {
+            $message = [
+                'type' => 'ok',
+                'texte' => 'Aucun chevauchement détecté. Dates et capacité valides.'
+            ];
+        }
+    } catch (\Exception $e) {
+        $message = [
+            'type' => 'erreur',
+            'texte' => $e->getMessage()
+        ];
+    }
+
+    return page([
+        'saisie' => $saisie,
+        'message' => $message,
+        'capacite' => $capacite ?? 0
+    ]);
+
 });
-
-Flight::start();
