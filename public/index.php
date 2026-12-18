@@ -115,11 +115,26 @@ Flight::route('POST /devis', function () {
         $message = 'Une ou plusieurs erreurs empêchent la réservation.';
     }
 
+    $lignes = [];
+    if (empty($erreurs)) {
+        $nombreNuits = \Bungalows\Dates::ecartJours($saisie['arrivee'], $saisie['depart']);
+        $remiseLongueDuree = Devis::getRemise($saisie);
+
+        $lignes[] = ['Nombre de nuits', $nombreNuits];
+        $lignes[] = [
+            'Remise de longue durée',
+            isset($remiseLongueDuree['pourcentage'])
+                ? $remiseLongueDuree['pourcentage'] . ' %'
+                : 'aucune'
+        ];
+    }
+
     return page([
         'saisie' => $saisie,
         'capacite' => $capacite,
         'resultat' => [
-            'erreurs' => $erreurs
+            'erreurs' => $erreurs,
+            'lignes' => $lignes
         ],
         'message' => [
             'type' => $typeMessage,
