@@ -65,23 +65,40 @@ Flight::route('GET /', fn () => page());
 //   POST /reserver       enregistre la réservation
 //   POST /annuler/@id    annule une réservation
 
-Flight::route('POST /devis', function() {
+Flight::route('POST /devis', function () {
     $demande = demande();
+    $erreurs = [];
+    $typeMessage = 'ok';
+    $message = 'Date valide';
+
     $dateEstValide = Devis::dateEstValide($demande);
 
-    $typeMessage  = $dateEstValide == null ? 'ok' : 'erreur';
-    $message = $dateEstValide == null ? 'Date valide': $dateEstValide;
-
-    $capacite = 0;
-
-    try{
+    if ($dateEstValide !== null) {
+        $typeMessage = 'erreur';
+        $message = $dateEstValide;
+    } else {
         $capacite = Devis::getCapacite($demande);
-    }catch(Exception $e){
-        $message = $e->getMessage();
+        if (!is_int($capacite)) {
+            $erreurs[] = $capacite;
+        }
+
+        $sejourErreur = Devis::sejourEstValide($demande);
+        if ($sejourErreur !== null) {
+            $erreurs[] = $sejourErreur;
+        }
+
+        if (!empty($erreurs)) {
+            $typeMessage = 'erreur';
+            $message = 'Une erreur est survenue';
+        }
     }
 
-//    Flight::json(["type" => $typeMessage, "message" => $message]);
-    return page(["message"=>['type'=>$typeMessage, 'texte'=>$message]]);
+    // Flight::json(["type" => $typeMessage, "message" => $message]);
+    return page([
+        'resultat' => ['erreurs' => $erreurs],
+        'message'  => ['type' => $typeMessage, 'texte' => $message],
+    ]);
 });
+
 
 Flight::start();
