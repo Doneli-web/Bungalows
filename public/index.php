@@ -119,23 +119,16 @@ Flight::route('POST /devis', function () {
     $lignes = [];
     if (empty($erreurs)) {
         $nombreNuits = \Bungalows\Dates::ecartJours($saisie['arrivee'], $saisie['depart']);
-        $remiseLongueDuree = Devis::getRemise($saisie);
-        $remiseFidelite = Devis::getRemiseFidelite($saisie, $dateJour);
         $nombreSejoursTermines = Devis::compterSejoursTermines($saisie['email'], $dateJour);
+        $remiseRetenue = Devis::choisirRemise($saisie, $dateJour, 0);
 
         $lignes[] = ['Nombre de nuits', $nombreNuits];
-        $lignes[] = [
-            'Remise de longue durée',
-            isset($remiseLongueDuree['pourcentage'])
-                ? $remiseLongueDuree['pourcentage'] . ' %'
-                : 'aucune'
-        ];
         $lignes[] = ['Séjours terminés du client', $nombreSejoursTermines];
         $lignes[] = [
-            'Remise de fidélité',
-            isset($remiseFidelite['pourcentage'])
-                ? $remiseFidelite['pourcentage'] . ' %'
-                : 'aucune'
+            'Remise retenue',
+            $remiseRetenue['type'] === 'aucune'
+                ? 'aucune'
+                : $remiseRetenue['type'] . ' — ' . $remiseRetenue['pourcentage'] . ' %'
         ];
     }
 

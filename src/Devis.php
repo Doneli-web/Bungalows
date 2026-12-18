@@ -230,4 +230,31 @@ class Devis
 
         return $remise ?: [];
     }
+    public static function choisirRemise($saisie, $dateJour, $sousTotal): array {
+        $longueDuree = self::getRemise($saisie);
+        $fidelite = self::getRemiseFidelite($saisie, $dateJour);
+
+        $pourcentageLongueDuree = (int) ($longueDuree['pourcentage'] ?? 0);
+        $pourcentageFidelite = (int) ($fidelite['pourcentage'] ?? 0);
+
+        if ($pourcentageFidelite > $pourcentageLongueDuree) {
+            $type = 'fidélité';
+            $pourcentage = $pourcentageFidelite;
+        } elseif ($pourcentageLongueDuree > 0) {
+            $type = 'longue durée';
+            $pourcentage = $pourcentageLongueDuree;
+        } else {
+            $type = 'aucune';
+            $pourcentage = 0;
+        }
+        $montant = $pourcentage === 0
+            ? 0
+            : intdiv($sousTotal * $pourcentage + 50, 100);
+
+        return [
+            'type' => $type,
+            'pourcentage' => $pourcentage,
+            'montant' => $montant,
+        ];
+    }
 }
