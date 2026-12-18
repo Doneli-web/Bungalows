@@ -65,46 +65,69 @@ Flight::route('GET /', fn () => page());
 //   POST /reserver       enregistre la réservation
 //   POST /annuler/@id    annule une réservation
 
+
 Flight::route('POST /devis', function () {
+
     $saisie = demande();
+
+    $erreurs = [];
+    $capacite = 0;
+    $typeMessage = 'ok';
+    $message = 'Dates et séjour valides.';
+
     $dateEstValide = Devis::dateEstValide($saisie);
 
     if ($dateEstValide !== null) {
-        return page([
-            'saisie' => $saisie,
-            'message' => [
-                'type' => 'erreur',
-                'texte' => $dateEstValide
-            ]
-        ]);
+        $erreurs[] = $dateEstValide;
+    }
+    if (empty($erreurs)) {
+        try {
+            $capacite = Devis::getCapacite($saisie);
+            if (!is_int($capacite)) {
+                $erreurs[] = $capacite;
+            }
+
+            $sejourErreur = Devis::sejourEstValide($saisie);
+
+            if ($sejourErreur !== null) {
+                $erreurs[] = $sejourErreur;
+            }
+
+        } catch (\Exception $e) {
+            $erreurs[] = $e->getMessage();
+        }
     }
 
-    try {
-        $capacite = Devis::getCapacite($saisie);
-        $chevauchement = Devis::countChevauchement();
+    if (empty($erreurs)) {
+        try {
+            $chevauchement = Devis::countChevauchement();
+            if ($chevauchement > 0) {
+                $erreurs[] = 'Chevauchement détecté : le bungalow est indisponible.';
+            }
 
-        if ($chevauchement > 0) {
-            $message = [
-                'type' => 'erreur',
-                'texte' => 'Chevauchement détecté : le bungalow est indisponible.'
-            ];
-        } else {
-            $message = [
-                'type' => 'ok',
-                'texte' => 'Aucun chevauchement détecté. Dates et capacité valides.'
-            ];
+        } catch (\Exception $e) {
+            $erreurs[] = $e->getMessage();
         }
-    } catch (\Exception $e) {
-        $message = [
-            'type' => 'erreur',
-            'texte' => $e->getMessage()
-        ];
+    }
+
+    if (!empty($erreurs)) {
+        $typeMessage = 'erreur';
+        $message = 'Une ou plusieurs erreurs empêchent la réservation.';
     }
 
     return page([
         'saisie' => $saisie,
-        'message' => $message,
-        'capacite' => $capacite ?? 0
+        'capacite' => $capacite,
+        'resultat' => [
+            'erreurs' => $erreurs
+        ],
+        'message' => [
+            'type' => $typeMessage,
+            'texte' => $message
+        ]
     ]);
 
 });
+
+
+Flight::start();
