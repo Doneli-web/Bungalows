@@ -4,6 +4,9 @@ declare(strict_types=1);
 namespace Bungalows;
 
 use Bungalows\Dates;
+use Exception;
+use InvalidArgumentException;
+use PDO;
 
 class Devis{
     public static function dateEstValide($demande): string | null{
@@ -26,5 +29,36 @@ class Devis{
         }
 
         return null;
+    }
+
+    public static function getCapacite($demande): int{
+        $db = Base::ouvrir();
+
+        $query = $db->prepare("SELECT * FROM bungalow WHERE id = :id_bungalow");
+
+        $query->execute([
+            ':id_bungalow' => $demande['id_bungalow']
+        ]);
+
+        $bungalow = $query->fetch(PDO::FETCH_ASSOC);
+
+        if(!$bungalow){
+            throw new Exception("Aucun bungalow ne correspond à cet identifiant");
+        }
+
+        $adulte = (int) $demande['adultes'];
+        $enfants = (int) $demande['enfants'];
+
+        if($adulte <= 0 || $enfants <= 0){
+            throw new InvalidArgumentException("Le nombre d'adulte ou enfant doit être positif");
+        }
+
+        $capacite = (int) ceil(($adulte + $enfants) / 2);
+
+        if($capacite > $bungalow['capacite']){
+            throw new Exception("Le nombre de personne est supérieur au capacité du bungalow");
+        }
+
+        return $capacite;
     }
 }
