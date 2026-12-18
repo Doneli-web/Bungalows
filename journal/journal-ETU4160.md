@@ -18,7 +18,7 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 | N° | Date et heure | Niveau | Tâche réalisée | Hash du commit | Jeu d'essai vérifié | Remarque |
 |---|---|---|---|---|---|---|
 | 0 |  18/12 13h27 | 1 | Contrôle du chevauchement(R2) | `5feacea` | Ylang 3/4 : refus, Vanille 1/3 : refus | Oubli de la prise en compte du fermeture, corrigé |
-| 1 | | | | | | |
+| 1 | 18/12 15h45 | 2 | Ajout du remise sur longue duree(R8) | `ac1cf4b` | | Oubli des donnees de test, corrigé |
 | 2 | | | | | | |
 | 3 | | | | | | |
 
