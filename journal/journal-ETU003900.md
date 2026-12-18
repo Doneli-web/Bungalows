@@ -26,6 +26,7 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 | 6 | 18/12 15h08 | 2 | Tarification (R5) | `72534b2` | | |
 | 7 | 18/12 15h27 | 2 | Tarification (R6) | `2cf6012` | | Modification de la fonction getPourcentage en getPourcentageParIntervalle pour obtenir une liste de toutes les pourcentages par intervalles de date donnée |
 | 8 | 18/12 15h40 | 2 | Tarification (R7) | `79fea53` | | |
+| 9 | 18/12 16h40 | 3 | Annulation selon les règles de saison (R13, R14) | | Rakoto J-14/J-7/J-5 ; haute saison J-28/J-13/J-4/J-3 | |
 
 ## Relectures croisées
 
