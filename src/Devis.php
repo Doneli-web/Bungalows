@@ -201,6 +201,28 @@ class Devis
         return false;
     }
 
+    public static function coefficientSaison(string $nuit): int
+    {
+        $moisJour = substr($nuit, 5);
+
+        if (
+            ($moisJour >= '07-15' && $moisJour <= '09-15')
+            || $moisJour >= '12-15'
+            || $moisJour <= '01-05'
+        ) {
+            return 150;
+        }
+
+        if (
+            ($moisJour >= '05-01' && $moisJour <= '07-14')
+            || ($moisJour >= '09-16' && $moisJour <= '11-30')
+        ) {
+            return 120;
+        }
+
+        return 100;
+    }
+
     public static function getRemiseFidelite(array $saisie, string $dateJour): array
     {
         if (self::contientUneNuitDeHauteSaison($saisie)) {
@@ -277,10 +299,6 @@ class Devis
         return 2000 * $nombreAdultes * $nuitsTaxees;
     }
 
-    /**
-     * R12 : acompte = 30 % du net, arrondi au millier supérieur.
-     * Si l'arrivée est dans moins de 7 jours, le net entier est exigé.
-     */
     public static function calculerAcompte(
         array $saisie,
         string $dateJour,
@@ -315,5 +333,165 @@ class Devis
         $acompte = intdiv($acompte + 999, 1000) * 1000;
 
         return min($acompte, $net);
+    }
+
+    public static function calculerDevisComplet(array $saisie, string $dateJour): array
+    {
+        $db = Base::ouvrir();
+        $stmt = $db->prepare('SELECT prix_base FROM bungalow WHERE id = :id');
+        $stmt->execute([':id' => (int) ($saisie['id_bungalow'] ?? 0)]);
+        $prixBase = (int) $stmt->fetchColumn();
+
+        $arrivee = Dates::lire((string) ($saisie['arrivee'] ?? ''));
+        $depart = Dates::lire((string) ($saisie['depart'] ?? ''));
+
+        if ($prixBase <= 0 || $arrivee === null || $depart === null || $depart <= $arrivee) {
+            return [
+                'detail' => [],
+                'sous_total' => 0,
+                'remise' => ['type' => 'aucune', 'pourcentage' => 0, 'montant' => 0],
+                'net' => 0,
+                'taxe' => 0,
+                'total' => 0,
+                'acompte' => 0,
+            ];
+        }
+
+        $detail = [];
+        $sousTotal = 0;
+
+        foreach (Dates::nuits($arrivee->format('Y-m-d'), $depart->format('Y-m-d')) as $nuit) {
+            $coefficientSaison = self::coefficientSaison($nuit);
+            $jourSemaine = (int) Dates::lire($nuit)->format('N');
+            $coefficientWeekEnd = ($jourSemaine === 5 || $jourSemaine === 6) ? 120 : 100;
+            $prixNuit = intdiv(
+                $prixBase * $coefficientSaison * $coefficientWeekEnd + 5000,
+                10000
+            );
+
+            $detail[] = [$nuit, $prixNuit];
+            $sousTotal += $prixNuit;
+        }
+
+        $remise = self::choisirRemise($saisie, $dateJour, $sousTotal);
+        $net = $sousTotal - $remise['montant'];
+        $taxe = self::calculerTaxeSejour($saisie);
+        $total = $net + $taxe;
+        $acompte = self::calculerAcompte($saisie, $dateJour, $net);
+
+        return [
+            'detail' => $detail,
+            'sous_total' => $sousTotal,
+            'remise' => $remise,
+            'net' => $net,
+            'taxe' => $taxe,
+            'total' => $total,
+            'acompte' => $acompte,
+        ];
+    }
+
+    public static function reserverSecurisee($saisie, $dateJour, $net, $taxe, $verse): int {
+        $db = Base::ouvrir();
+        $enTransaction = false;
+
+        try {
+            $db->exec('BEGIN IMMEDIATE');
+            $enTransaction = true;
+
+            $params = [
+                ':id_reservation' => (int) ($saisie['id_bungalow'] ?? 0),
+                ':arrivee_reservation' => (string) ($saisie['arrivee'] ?? ''),
+                ':depart_reservation' => (string) ($saisie['depart'] ?? ''),
+                ':id_fermeture' => (int) ($saisie['id_bungalow'] ?? 0),
+                ':arrivee_fermeture' => (string) ($saisie['arrivee'] ?? ''),
+                ':depart_fermeture' => (string) ($saisie['depart'] ?? ''),
+            ];
+
+            $stmt = $db->prepare("
+                SELECT
+                    (
+                        SELECT COUNT(*)
+                        FROM reservation r
+                        WHERE r.id_bungalow = :id_reservation
+                          AND r.statut = 'CONFIRMEE'
+                          AND r.depart > :arrivee_reservation
+                          AND r.arrivee < :depart_reservation
+                    )
+                    +
+                    (
+                        SELECT COUNT(*)
+                        FROM fermeture f
+                        WHERE f.id_bungalow = :id_fermeture
+                          AND f.fin > :arrivee_fermeture
+                          AND f.debut < :depart_fermeture
+                    )
+            ");
+            $stmt->execute($params);
+
+            if ((int) $stmt->fetchColumn() > 0) {
+                throw new InvalidArgumentException(
+                    'Chevauchement détecté : le bungalow est indisponible.'
+                );
+            }
+
+            $insert = $db->prepare("
+                INSERT INTO reservation (
+                    id_bungalow,
+                    nom_client,
+                    email,
+                    arrivee,
+                    depart,
+                    adultes,
+                    enfants,
+                    statut,
+                    net,
+                    taxe,
+                    verse,
+                    cree_le
+                ) VALUES (
+                    :id_bungalow,
+                    :nom_client,
+                    :email,
+                    :arrivee,
+                    :depart,
+                    :adultes,
+                    :enfants,
+                    'CONFIRMEE',
+                    :net,
+                    :taxe,
+                    :verse,
+                    :cree_le
+                )
+            ");
+
+            $insert->execute([
+                ':id_bungalow' => (int) ($saisie['id_bungalow'] ?? 0),
+                ':nom_client' => trim((string) ($saisie['nom_client'] ?? '')),
+                ':email' => trim((string) ($saisie['email'] ?? '')),
+                ':arrivee' => (string) ($saisie['arrivee'] ?? ''),
+                ':depart' => (string) ($saisie['depart'] ?? ''),
+                ':adultes' => (int) ($saisie['adultes'] ?? 0),
+                ':enfants' => max(0, (int) ($saisie['enfants'] ?? 0)),
+                ':net' => max(0, $net),
+                ':taxe' => max(0, $taxe),
+                ':verse' => max(0, $verse),
+                ':cree_le' => $dateJour,
+            ]);
+
+            $id = (int) $db->lastInsertId();
+            $db->commit();
+            $enTransaction = false;
+
+            return $id;
+        } catch (\Throwable $e) {
+            if ($enTransaction && $db->inTransaction()) {
+                $db->rollBack();
+            }
+            throw $e;
+        }
+    }
+
+    public static function reserver($saisie, $dateJour, $net, $taxe, $verse): int {
+        return self::reserverSecurisee($saisie, $dateJour, $net, $taxe, $verse);
     }
 }
