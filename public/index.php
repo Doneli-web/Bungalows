@@ -4,9 +4,17 @@ declare(strict_types=1);
 // Lancer : php -S localhost:8000 -t public   (depuis le dossier du projet)
 require __DIR__ . '/../vendor/autoload.php';
 
+ini_set('display_errors', 1);
+ini_set('display_startup_errors', 1);
+error_reporting(E_ALL);
+
 use Bungalows\Base;
+use Bungalows\Devis;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
+
+Flight::set('flight.debug', true);
+Flight::set('flight.log_errors', true);
 
 /**
  * Affiche la page. Variables transmises à la vue (toutes facultatives) :
@@ -56,5 +64,16 @@ Flight::route('GET /', fn () => page());
 //   POST /devis          calcule et affiche le devis, ou les refus
 //   POST /reserver       enregistre la réservation
 //   POST /annuler/@id    annule une réservation
+
+Flight::route('POST /devis', function() {
+    $demande = demande();
+    $dateEstValide = Devis::dateEstValide($demande);
+
+    $typeMessage  = $dateEstValide == null ? 'ok' : 'erreur';
+    $message = $dateEstValide == null ? 'Date valide': $dateEstValide;
+
+//    Flight::json(["type" => $typeMessage, "message" => $message]);
+    return page(["message"=>['type'=>$typeMessage, 'texte'=>$message]]);
+});
 
 Flight::start();
