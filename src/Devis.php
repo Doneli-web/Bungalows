@@ -11,16 +11,16 @@ use PDO;
 class Devis{
     public static function dateEstValide($demande): string | null{
         $dateArrivee = Dates::lire($demande['arrivee']);
-        $dateDebut = Dates::lire($demande['depart']);
+        $dateDepart = Dates::lire($demande['depart']);
         $today = Dates::lire(date('Y-m-d'));
 
-        $dateEstValide = $dateArrivee != null && $dateDebut != null;
+        $dateEstValide = $dateArrivee != null && $dateDepart != null;
 
         if(!$dateEstValide){
             return "Le format de date incorrect";
         }
 
-        if($dateArrivee > $dateDebut){
+        if($dateArrivee > $dateDepart){
             return "La date d'arrivée doit être inférieur à la date de départ";
         }
 
@@ -31,7 +31,7 @@ class Devis{
         return null;
     }
 
-    public static function getCapacite($demande): int{
+    public static function getCapacite($demande): int | string{
         $db = Base::ouvrir();
 
         $query = $db->prepare("SELECT * FROM bungalow WHERE id = :id_bungalow");
@@ -43,22 +43,37 @@ class Devis{
         $bungalow = $query->fetch(PDO::FETCH_ASSOC);
 
         if(!$bungalow){
-            throw new Exception("Aucun bungalow ne correspond à cet identifiant");
+           return "Aucun bungalow ne correspond à cet identifiant";
         }
 
         $adulte = (int) $demande['adultes'];
         $enfants = (int) $demande['enfants'];
 
-        if($adulte <= 0 || $enfants <= 0){
-            throw new InvalidArgumentException("Le nombre d'adulte ou enfant doit être positif");
+        if($adulte < 0 || $enfants < 0){
+            return "Le nombre d'adulte ou enfant doit être positif";
         }
 
         $capacite = (int) ceil(($adulte + $enfants) / 2);
 
         if($capacite > $bungalow['capacite']){
-            throw new Exception("Le nombre de personne est supérieur au capacité du bungalow");
+            return "Le nombre de personne est supérieur au capacité du bungalow";
         }
 
         return $capacite;
+    }
+
+    public static function sejourEstValide($demande): string | null {
+        $adulte = (int) $demande['adultes'];
+        $jourMax = 30;
+
+        if(($sejour = Dates::ecartJours($demande['arrivee'], $demande['depart'])) > $jourMax){
+            return "Le durée max d'un sejour est de ". $jourMax . " jours, vous avez choisi ".$sejour;
+        }
+        
+        if($adulte == 0){
+            return "Il faut un adulte pour un séjour";
+        }
+        
+        return null;
     }
 }
