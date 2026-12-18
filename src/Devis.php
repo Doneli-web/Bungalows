@@ -65,8 +65,8 @@ class Devis
             return "Le format de date incorrect";
         }
 
-        if($dateArrivee > $dateDepart){
-            return "La date d'arrivée doit être inférieur à la date de départ";
+        if($dateArrivee >= $dateDepart){
+            return "La date d'arrivée doit être strictement avant la date de départ";
         }
 
         if($dateArrivee < $today){
@@ -120,5 +120,40 @@ class Devis
         }
         
         return null;
+    }
+
+    public static function getRemise(array $saisie): array
+    {
+        $arrivee = Dates::lire((string) ($saisie['arrivee'] ?? ''));
+        $depart = Dates::lire((string) ($saisie['depart'] ?? ''));
+
+        if ($arrivee === null || $depart === null || $depart <= $arrivee) {
+            return [];
+        }
+
+        $nombreNuits = Dates::ecartJours(
+            $arrivee->format('Y-m-d'),
+            $depart->format('Y-m-d')
+        );
+
+        $sql = "
+            SELECT r.*
+            FROM remise r
+            INNER JOIN type_remise tr
+                ON tr.id = r.id_type_remise
+            WHERE tr.libelle = 'LONGUE_DUREE'
+            AND r.seuil <= :nuit
+            ORDER BY r.seuil DESC
+            LIMIT 1
+        ";
+
+        $db = Base::ouvrir();
+        $stmt = $db->prepare($sql);
+        $stmt->execute([
+            ':nuit' => $nombreNuits
+        ]);
+        $remise = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        return $remise ?: [];
     }
 }
