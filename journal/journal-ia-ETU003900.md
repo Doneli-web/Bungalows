@@ -20,7 +20,7 @@ Copiez ce modèle sous le nom `journal-ia-ETU` suivi de **votre** numéro, par e
 |---|---|---|---|---|---|---|---|
 | 0 | *(exemple)* 11h10 | Assistant X, modèle Y | Condition de chevauchement de deux périodes | Modifiée | `<=` remplacé par `<` après le tableau à la main | Tableau de l'énoncé : 4 cas sur 4 | `a1b2c3d` |
 | 1 |13h | Google Mode IA | Comment prendre la partie entière plus 1 d'un nombre en php | gardée | | | `21b48c8` |
-| 2 | | | | | | | |
+| 2 | 15h | Gemini | Génere moi des données pour ces tables | gardée | | | `72534b2` |
 | 3 | | | | | | | |
 
 ## Bilan personnel (trois à cinq lignes)

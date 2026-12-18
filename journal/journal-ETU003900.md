@@ -23,6 +23,7 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 | 3 | 18/12 12h15| 1 | Disponibilité et validité (R1) | `c32d252 ` | | |
 | 4 | 18/12 13h29 | 1 | Disponibilité et validité (R1) | `21b48c8` | | |
 | 5 | 18/12 14h10 | 1 | Disponibulité et validité (R1) | `b1882fc` | | |
+| 6 | 18/12 15h08 | 2 | Tarification (R5) | `72534b2` | | |
 
 ## Relectures croisées
 

@@ -126,7 +126,6 @@ Flight::route('POST /devis', function () {
             'texte' => $message
         ]
     ]);
-
 });
 
 
