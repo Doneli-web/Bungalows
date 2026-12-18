@@ -4,9 +4,17 @@ declare(strict_types=1);
 // Lancer : php -S localhost:8000 -t public   (depuis le dossier du projet)
 require __DIR__ . '/../vendor/autoload.php';
 
+ini_set('display_errors', 1);
+ini_set('display_startup_errors', 1);
+error_reporting(E_ALL);
+
 use Bungalows\Base;
+use Bungalows\Devis;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
+
+Flight::set('flight.debug', true);
+Flight::set('flight.log_errors', true);
 
 /**
  * Affiche la page. Variables transmises à la vue (toutes facultatives) :
@@ -56,5 +64,15 @@ Flight::route('GET /', fn () => page());
 //   POST /devis          calcule et affiche le devis, ou les refus
 //   POST /reserver       enregistre la réservation
 //   POST /annuler/@id    annule une réservation
+
+Flight::route('POST /devis', function () {
+    $saisie = demande();
+    $jour = jourDuFormulaire();
+    $chevauchement = Devis::countChevauchement();
+    $type = $chevauchement == 0 ? 'ok' : 'erreur';
+    $message = ['type' => $type, 'texte' => $chevauchement == 0 ? 'Aucun chevauchement détecté.' : 'Chevauchement détecté.'];
+
+    page(['saisie' => $saisie, 'message' => $message]);
+});
 
 Flight::start();
