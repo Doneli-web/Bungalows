@@ -25,6 +25,7 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 | 5 | 18/12 14h10 | 1 | Disponibulité et validité (R1) | `b1882fc` | | |
 | 6 | 18/12 15h08 | 2 | Tarification (R5) | `72534b2` | | |
 | 7 | 18/12 15h27 | 2 | Tarification (R6) | `2cf6012` | | Modification de la fonction getPourcentage en getPourcentageParIntervalle pour obtenir une liste de toutes les pourcentages par intervalles de date donnée |
+| 8 | 18/12 15h40 | 2 | Tarification (R7) | `79fea53` | | |
 
 ## Relectures croisées
 

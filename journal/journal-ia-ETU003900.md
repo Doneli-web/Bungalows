@@ -19,9 +19,9 @@ Copiez ce modèle sous le nom `journal-ia-ETU` suivi de **votre** numéro, par e
 | N° | Heure | Outil et modèle | Demande (résumé en une phrase) | Réponse : gardée, modifiée ou rejetée | Vos modifications | Vérification faite (jeu d'essai, relecture) | Hash du commit |
 |---|---|---|---|---|---|---|---|
 | 0 | *(exemple)* 11h10 | Assistant X, modèle Y | Condition de chevauchement de deux périodes | Modifiée | `<=` remplacé par `<` après le tableau à la main | Tableau de l'énoncé : 4 cas sur 4 | `a1b2c3d` |
-| 1 |13h | Google Mode IA | Comment prendre la partie entière plus 1 d'un nombre en php | gardée | | | `21b48c8` |
+| 1 | 13h | Google Mode IA | Comment prendre la partie entière plus 1 d'un nombre en php | gardée | | | `21b48c8` |
 | 2 | 15h | Gemini | Génere moi des données pour ces tables | gardée | | | `72534b2` |
-| 3 | | | | | | | |
+| 3 | 15h35 | Gemini | Fonction pour prendre le sejour minimal selon l'intervalle choisi | modifiée | la vérification par rapport au pourcentage a été enlever car je dois vérifier juste le type de saison | | `79fea53` |
 
 ## Bilan personnel (trois à cinq lignes)
 
