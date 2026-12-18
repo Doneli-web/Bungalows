@@ -7,7 +7,7 @@ use PDO;
 
 class Tarif
 {
-    public static function getPourcentage(array $demande): array
+    public static function getPourcentageParIntervalle(array $demande): array
     {
         $db = Base::ouvrir();
 
@@ -61,5 +61,44 @@ class Tarif
             'par_nuit' => $parNuit,
             'uniques' => $uniques,
         ];
+    }
+
+    public static function getPourcentageParDate(string $date): float | null
+    {
+        $db = Base::ouvrir();
+
+        $sql = 'SELECT p.pourcentage
+            FROM saison s
+            INNER JOIN pourcentage p ON p.id = s.pourcentage_id
+            WHERE :date BETWEEN s.date_arrivee AND s.date_depart
+            ORDER BY s.id ASC
+            LIMIT 1';
+
+        $stmt = $db->prepare($sql);
+        $stmt->execute([':date' => $date]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if ($row === false) {
+            return null;
+        }
+
+        return (float) $row['pourcentage'];
+    }
+
+    public static function getPrixParDate(string $date, float $tarifBase): int | null
+    {
+        $saisonPourcentage = Tarif::getPourcentageParDate($date);
+
+        if ($saisonPourcentage === null) {
+            return null;
+        }
+
+        $dt = Dates::lire($date);
+        $jourSemaine = (int) $dt->format('N'); // 5 = vendredi, 6 = samedi
+        $weekendPourcentage = ($jourSemaine === 5 || $jourSemaine === 6) ? 120.0 : 100.0;
+
+        $prixBrut = ($tarifBase * $saisonPourcentage * $weekendPourcentage) / 10000.0;
+
+        return (int) round($prixBrut, 0, PHP_ROUND_HALF_UP);
     }
 }
