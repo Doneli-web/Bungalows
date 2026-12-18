@@ -276,4 +276,44 @@ class Devis
 
         return 2000 * $nombreAdultes * $nuitsTaxees;
     }
+
+    /**
+     * R12 : acompte = 30 % du net, arrondi au millier supérieur.
+     * Si l'arrivée est dans moins de 7 jours, le net entier est exigé.
+     */
+    public static function calculerAcompte(
+        array $saisie,
+        string $dateJour,
+        int $net
+    ): int {
+        $net = max(0, $net);
+        if ($net === 0) {
+            return 0;
+        }
+
+        $arrivee = Dates::lire((string) ($saisie['arrivee'] ?? ''));
+        $jour = Dates::lire($dateJour);
+
+        if ($arrivee === null || $jour === null) {
+            return 0;
+        }
+
+        $joursAvantArrivee = Dates::ecartJours(
+            $jour->format('Y-m-d'),
+            $arrivee->format('Y-m-d')
+        );
+
+        if ($joursAvantArrivee >= 0 && $joursAvantArrivee < 7) {
+            return $net;
+        }
+
+        $acompte = intdiv($net * 30, 100);
+        if (($net * 30) % 100 !== 0) {
+            $acompte++;
+        }
+
+        $acompte = intdiv($acompte + 999, 1000) * 1000;
+
+        return min($acompte, $net);
+    }
 }

@@ -21,7 +21,8 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 | 1 | 18/12 15h45 | 2 | Ajout du remise sur longue duree(R8) | `ac1cf4b` | | Oubli des donnees de test, corrigé |
 | 2 | 18/12 15h58 | 2 | Ajout du remise sur fidelite(R9) | `0b38cbf` | | Oubli de la prise en compte des nuits de haute saison |
 | 3 | 18/12  16h05 | 2 | Ajout du choix de remise(R10) | `ab824c3` | | |
-| 4 | | | | | | |
+| 4 | 18/12 16h10 | 2 | Ajout du taxe de sejour(R11) | `e27fad9` | | Oubli de ne pas prendre en compte les enfants |
+| 5 | 18/12 | | | | | |
 
 ## Relectures croisées
 
