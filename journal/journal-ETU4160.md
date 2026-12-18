@@ -1,8 +1,8 @@
 # Journal de bord individuel
 
-**Nom et prénom :** NOM Prénom
-**Numéro étudiant :** ETU0000
-**Binôme avec :** NOM Prénom (ETU0000)
+**Nom et prénom :** ANDRIAMANASAINA Solofo Tsirimanana Doneli
+**Numéro étudiant :** ETU4160
+**Binôme avec :** RABARIVELONJATOVO ZELIARILALA Itokiana (ETU3900)
 
 ## Mode d'emploi
 
@@ -22,7 +22,8 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 | 2 | 18/12 15h58 | 2 | Ajout du remise sur fidelite(R9) | `0b38cbf` | | Oubli de la prise en compte des nuits de haute saison |
 | 3 | 18/12  16h05 | 2 | Ajout du choix de remise(R10) | `ab824c3` | | |
 | 4 | 18/12 16h10 | 2 | Ajout du taxe de sejour(R11) | `e27fad9` | | Oubli de ne pas prendre en compte les enfants |
-| 5 | 18/12 | | | | | |
+| 5 | 18/12 16h20 | 2 | Ajout de l'acompte(R12) | `a23586e` | | |
+| 6 | 18/12 16h57 | 3 | Ajout de l'acompte(R15) | `bb9ab5b` | | |
 
 ## Relectures croisées
 

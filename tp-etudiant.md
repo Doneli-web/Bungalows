@@ -166,12 +166,13 @@ Avant de coder, complétez ce tableau à la main :
 
 | Période 1 | Période 2 | Chevauchement ? |
 |---|---|---|
-| 10 → 14 janvier | 14 → 16 janvier | |
-| 10 → 14 janvier | 13 → 15 janvier | |
-| 10 → 20 janvier | 12 → 13 janvier | |
-| 10 → 12 janvier | 10 → 12 janvier | |
+| 10 → 14 janvier | 14 → 16 janvier | non |
+| 10 → 14 janvier | 13 → 15 janvier | oui |
+| 10 → 20 janvier | 12 → 13 janvier | oui |
+| 10 → 12 janvier | 10 → 12 janvier | oui |
 
 **Question 1.** Quelle condition unique, avec deux comparaisons, couvre les quatre cas ? Un dessin de deux segments sur une droite aide beaucoup.
+-> Deux séjours **se chevauchent** s'ils ont **au moins une nuit en commun**
 
 ## Jeux d'essai
 
@@ -196,7 +197,7 @@ Réglez la « date du jour (simulation) » sur **2026-12-18**.
 | Vanille | 8 → 10 mars 2027 | 2 / 0 | Accepté (arrivée le jour de la réouverture) |
 
 **Question 2 (à noter dans `NOTES.md`).** Pourquoi la disponibilité doit-elle accepter une arrivée le jour d'un départ ? Donnez un exemple de la vie réelle.
-
+-> Parce que le départ ne se fait pas de nuit, par exemple lorsque je vais rentrer chez moi lors de la fin de mon sejour, je ne vais pas passer la nuit dans le bungalows mais chez moi alors il est normal qu'une autre personne occupe le bungalow le jours de mon depart
 ---
 
 # 4. Niveau 2 : tarification
@@ -238,8 +239,11 @@ Date du jour simulée : **2026-12-18**, sauf indication. Les clients inconnus (a
 **Séjour minimal** (Vanille, inconnu) : 24 → 27 décembre 2027 : refus (5 nuits minimum) ; 14 → 16 juillet 2027 : refus (3 nuits minimum, la nuit du 15 est de haute saison) ; 20 → 23 décembre 2027 : accepté.
 
 **Question 3.** Dans l'exemple C, la remise de fidélité est écartée. Dans l'exemple E, elle n'existe pas du tout. Expliquez la différence entre « non cumulable » (R10) et « non applicable » (R9).
+- Dans l'exemple C, les deux remises sont possibles : 10 % pour 7 nuits et 8 % pour la fidélité. Mais R10 dit qu'elles ne se cumulent pas, donc on garde seulement la plus forte. La remise de 10 % est donc retenue et la remise de fidélité est écartée.
+- Dans l'exemple E, la remise de fidélité n'existe pas du tout. R9 dit qu'elle ne s'applique pas dès qu'au moins une nuit du séjour est en haute saison. Ici, même si le client a suffisamment de séjours terminés, sa remise de fidélité reste non applicable.
 
 **Question 4.** Dans l'exemple F, la taxe est de 28 000 Ar pour 14 nuits. Pourquoi ?
+La taxe est de 28 000 Ar parce que R11 compte 2 000 Ar par adulte et par nuit, mais uniquement sur les 7 premières nuits. Les nuits suivantes ne sont pas taxées, les enfants ne comptent pas et la taxe n'est pas remise. L'exemple F contient 2 adultes, donc : `2 × 2 000 × 7 = 28 000 Ar`.
 
 ---
 
@@ -282,8 +286,18 @@ Autres essais :
 **Question 5.** Une arrivée le 14 juillet 2027 (saison moyenne) et une arrivée le 15 juillet 2027 (haute saison), annulées 13 jours avant, ont des pénalités différentes (30 % et 70 %). Pourquoi ?
 
 **Question 6.** Pourquoi supprimer la ligne (`DELETE`) serait une erreur pour la gérante ? Citez deux informations perdues.
+Supprimer la ligne avec `DELETE` effacerait l'historique de l'annulation. La gérante perdrait notamment la date d'annulation, la pénalité appliquée, le montant remboursé et le reste dû. Elle perdrait aussi les informations du séjour déjà annulé. Il vaut donc mieux garder la ligne et changer son statut en `ANNULEE`, car cela bloque moins le bungalow tout en conservant les données utiles.
 
 **Question 7.** Entre « vérifier la disponibilité » et « insérer », deux clients peuvent se croiser. Dessinez la séquence d'événements qui produit une double réservation, puis expliquez en quoi `BEGIN IMMEDIATE` l'empêche.
+Sans verrou, deux clients peuvent agir ainsi :
+
+1. Le client A vérifie la disponibilité et trouve le bungalow libre.
+2. Avant que A insère sa réservation, le client B vérifie aussi la disponibilité.
+3. B voit également que le bungalow est libre.
+4. A insère sa réservation.
+5. B insère aussi sa réservation sur les mêmes dates.
+
+Les deux réservations sont alors enregistrées alors qu'elles se chevauchent. Avec `BEGIN IMMEDIATE`, le premier client prend immédiatement le verrou SQLite au début de la transaction. Il vérifie la disponibilité, insère sa réservation puis termine la transaction avec `COMMIT`. Le second client attend que ce travail soit terminé, puis refait sa vérification avec la réservation déjà prise en compte. Il peut être refusé ou sa transaction peut être annulée avec `ROLLBACK`.
 
 ---
 
