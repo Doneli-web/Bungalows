@@ -257,4 +257,23 @@ class Devis
             'montant' => $montant,
         ];
     }
+    
+    public static function calculerTaxeSejour(array $saisie): int
+    {
+        $arrivee = Dates::lire((string) ($saisie['arrivee'] ?? ''));
+        $depart = Dates::lire((string) ($saisie['depart'] ?? ''));
+
+        if ($arrivee === null || $depart === null || $depart <= $arrivee) {
+            return 0;
+        }
+
+        $nombreNuits = Dates::ecartJours(
+            $arrivee->format('Y-m-d'),
+            $depart->format('Y-m-d')
+        );
+        $nuitsTaxees = min($nombreNuits, 7);
+        $nombreAdultes = max(0, (int) ($saisie['adultes'] ?? 0));
+
+        return 2000 * $nombreAdultes * $nuitsTaxees;
+    }
 }
