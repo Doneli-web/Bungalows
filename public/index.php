@@ -69,13 +69,14 @@ Flight::route('GET /', fn () => page());
 Flight::route('POST /devis', function () {
 
     $saisie = demande();
+    $dateJour = jourDuFormulaire();
 
     $erreurs = [];
     $capacite = 0;
     $typeMessage = 'ok';
     $message = 'Dates et séjour valides.';
 
-    $dateEstValide = Devis::dateEstValide($saisie);
+    $dateEstValide = Devis::dateEstValide($saisie, $dateJour);
 
     if ($dateEstValide !== null) {
         $erreurs[] = $dateEstValide;
@@ -115,11 +116,30 @@ Flight::route('POST /devis', function () {
         $message = 'Une ou plusieurs erreurs empêchent la réservation.';
     }
 
+    $lignes = [];
+    if (empty($erreurs)) {
+        $nombreNuits = \Bungalows\Dates::ecartJours($saisie['arrivee'], $saisie['depart']);
+        $nombreSejoursTermines = Devis::compterSejoursTermines($saisie['email'], $dateJour);
+        $remiseRetenue = Devis::choisirRemise($saisie, $dateJour, 0);
+        $taxeSejour = Devis::calculerTaxeSejour($saisie);
+
+        $lignes[] = ['Nombre de nuits', $nombreNuits];
+        $lignes[] = ['Séjours terminés du client', $nombreSejoursTermines];
+        $lignes[] = [
+            'Remise retenue',
+            $remiseRetenue['type'] === 'aucune'
+                ? 'aucune'
+                : $remiseRetenue['type'] . ' — ' . $remiseRetenue['pourcentage'] . ' %'
+        ];
+        $lignes[] = ['Taxe de séjour', $taxeSejour];
+    }
+
     return page([
         'saisie' => $saisie,
         'capacite' => $capacite,
         'resultat' => [
-            'erreurs' => $erreurs
+            'erreurs' => $erreurs,
+            'lignes' => $lignes
         ],
         'message' => [
             'type' => $typeMessage,
