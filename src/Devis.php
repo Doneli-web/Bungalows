@@ -54,10 +54,10 @@ class Devis
         return $reservations + $fermetures;
     }
 
-    public static function dateEstValide($demande): string | null{
+    public static function dateEstValide($demande, ?string $dateJour = null): string | null{
         $dateArrivee = Dates::lire($demande['arrivee']);
         $dateDepart = Dates::lire($demande['depart']);
-        $today = Dates::lire(date('Y-m-d'));
+        $today = Dates::lire($dateJour ?? date('Y-m-d'));
 
         $dateEstValide = $dateArrivee != null && $dateDepart != null;
 
@@ -152,6 +152,80 @@ class Devis
         $stmt->execute([
             ':nuit' => $nombreNuits
         ]);
+        $remise = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        return $remise ?: [];
+    }
+
+    public static function compterSejoursTermines(string $email, string $dateJour): int
+    {
+        if (Dates::lire($dateJour) === null) {
+            return 0;
+        }
+
+        $sql = "
+            SELECT COUNT(*)
+            FROM reservation
+            WHERE statut = 'CONFIRMEE'
+              AND depart <= :date_jour
+              AND LOWER(TRIM(email)) = LOWER(TRIM(:email))
+        ";
+
+        $stmt = Base::ouvrir()->prepare($sql);
+        $stmt->execute([
+            ':date_jour' => $dateJour,
+            ':email' => $email,
+        ]);
+
+        return (int) $stmt->fetchColumn();
+    }
+
+    public static function contientUneNuitDeHauteSaison(array $saisie): bool
+    {
+        $arrivee = Dates::lire((string) ($saisie['arrivee'] ?? ''));
+        $depart = Dates::lire((string) ($saisie['depart'] ?? ''));
+        if ($arrivee === null || $depart === null || $depart <= $arrivee) {
+            return false;
+        }
+        foreach (Dates::nuits($arrivee->format('Y-m-d'), $depart->format('Y-m-d')) as $nuit) {
+            $moisJour = substr($nuit, 5);
+            if (
+                ($moisJour >= '07-15' && $moisJour <= '09-15')
+                || $moisJour >= '12-15'
+                || $moisJour <= '01-05'
+            ) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public static function getRemiseFidelite(array $saisie, string $dateJour): array
+    {
+        if (self::contientUneNuitDeHauteSaison($saisie)) {
+            return [];
+        }
+        $nombreSejours = self::compterSejoursTermines(
+            (string) ($saisie['email'] ?? ''),
+            $dateJour
+        );
+        if ($nombreSejours < 2) {
+            return [];
+        }
+
+        $sql = "
+            SELECT r.*
+            FROM remise r
+            INNER JOIN type_remise tr ON tr.id = r.id_type_remise
+            WHERE tr.libelle = 'FIDELITE'
+              AND r.seuil <= :nombre_sejours
+            ORDER BY r.seuil DESC
+            LIMIT 1
+        ";
+
+        $stmt = Base::ouvrir()->prepare($sql);
+        $stmt->execute([':nombre_sejours' => $nombreSejours]);
         $remise = $stmt->fetch(PDO::FETCH_ASSOC);
 
         return $remise ?: [];
