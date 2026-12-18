@@ -10,7 +10,16 @@ class Devis
         $db = Base::ouvrir();
         $saisie = demande();
 
-        $sql = "
+        $arrivee = new \DateTimeImmutable($saisie['arrivee']);
+        $depart = new \DateTimeImmutable($saisie['depart']);
+
+        $params = [
+            ':id_bungalow' => $saisie['id_bungalow'],
+            ':arrivee' => $arrivee->format('Y-m-d'),
+            ':depart' => $depart->format('Y-m-d')
+        ];
+
+        $sqlReservation = "
             SELECT COUNT(*)
             FROM reservation r
             WHERE r.id_bungalow = :id_bungalow
@@ -19,17 +28,24 @@ class Devis
               AND r.arrivee < :depart
         ";
 
-        $stmt = $db->prepare($sql);
+        $stmtReservation = $db->prepare($sqlReservation);
 
-        $arrivee = new \DateTimeImmutable($saisie['arrivee']);
-        $depart = new \DateTimeImmutable($saisie['depart']);
+        $stmtReservation->execute($params);
+        $reservations = (int) $stmtReservation->fetchColumn();
 
-        $stmt->execute([
-            ':depart' => $depart->format('Y-m-d'),
-            ':arrivee' => $arrivee->format('Y-m-d'),
-            ':id_bungalow' => $saisie['id_bungalow']
-        ]);
+        $sqlFermeture = "
+            SELECT COUNT(*)
+            FROM fermeture f
+            WHERE f.id_bungalow = :id_bungalow
+              AND f.fin > :arrivee
+              AND f.debut < :depart
+        ";
 
-        return (int) $stmt->fetchColumn();
+        $stmtFermeture = $db->prepare($sqlFermeture);
+        $stmtFermeture->execute($params);
+
+        $fermetures = (int) $stmtFermeture->fetchColumn();
+
+        return $reservations + $fermetures;
     }
 }
