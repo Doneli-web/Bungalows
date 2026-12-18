@@ -87,7 +87,7 @@ class Tarif
 
     public static function getPrixParDate(string $date, float $tarifBase): int | null
     {
-        $saisonPourcentage = Tarif::getPourcentageParDate($date);
+        $saisonPourcentage = self::getPourcentageParDate($date);
 
         if ($saisonPourcentage === null) {
             return null;
@@ -100,5 +100,33 @@ class Tarif
         $prixBrut = ($tarifBase * $saisonPourcentage * $weekendPourcentage) / 10000.0;
 
         return (int) round($prixBrut, 0, PHP_ROUND_HALF_UP);
+    }
+
+    public static function getSejourMinimal(array $demande): int
+    {
+        $intervalle = self::getPourcentageParIntervalle($demande);
+        $parNuit = $intervalle['par_nuit'];
+
+        $minNuits = 1;
+
+        foreach ($parNuit as $ligne) {
+            $nuit = $ligne['nuit'];
+            $libelle = $ligne['libelle'];
+            // $pourcentage = $ligne['pourcentage'];
+
+            $estHauteSaison = ($libelle !== null && strtolower((string) $libelle) === 'haute');
+
+            if ($estHauteSaison && $minNuits < 3) {
+                $minNuits = 3;
+            }
+            // $minNuits = max($minNuits, 3);
+
+            $mmdd = Dates::lire($nuit)->format('m-d');
+            if ($mmdd >= '12-24' || $mmdd <= '01-01') {
+                return 5;
+            }
+        }
+
+        return $minNuits;
     }
 }
